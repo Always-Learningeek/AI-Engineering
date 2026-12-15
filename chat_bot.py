@@ -31,7 +31,7 @@ def chat():
         if user_input == 'q' :
             print('Goodbye')
             break
-            
+
         bot_answer = bot(user_input)
         print(bot_answer)
 
