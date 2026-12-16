@@ -33,11 +33,17 @@ class ChatBot:
         return response.choices[0].message.content
 
     def chat(self):
+        encoding = tiktoken.get_encoding('cl100k_base')
         while True:
             user_input = input('Ask somthing(type "q" to terminate): ').strip().lower()
             if user_input == 'q' :
                 print('Goodbye')
                 break
+
+            token_count = len(encoding.encode(user_input))
+            if token_count > 10 :
+                print('Your prompt exceeded the limit of 10 tokens')
+                continue
 
             bot_answer = self.bot(user_input)
             print(bot_answer)
