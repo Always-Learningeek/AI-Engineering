@@ -45,6 +45,10 @@ class ChatBot:
                 print('Your prompt exceeded the limit of 10 tokens')
                 continue
 
+            elif self.total_tokens > 300 :
+                print('Your prompt exceeded the limit of total tokens')
+                break
+
             bot_answer = self.bot(user_input)
             print(bot_answer)
 
