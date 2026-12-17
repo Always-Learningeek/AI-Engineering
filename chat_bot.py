@@ -2,6 +2,7 @@ import dotenv
 import os
 from openai import OpenAI
 import tiktoken
+import time
 
 dotenv.load_dotenv()
 
@@ -24,13 +25,29 @@ class ChatBot:
             messages= self.messages,
             temperature=0.7,
             max_tokens=100,
+            stream=True,
         )
-        response_text = response.choices[0].message.content
+        #response_text = response.choices[0].message.content
+        #self.messages.append({'role':'assistant', 'content': response_text})
+        #self.total_tokens = self.total_tokens + response.usage.total_tokens
+        #self.input_tokens = self.input_tokens + response.usage.prompt_tokens
+        #self.output_tokens = self.output_tokens + response.usage.completion_tokens
+        response_text = ''
+        for chunk in response:
+            if chunk.choices:
+                delta = chunk.choices[0].delta.content
+                if delta:
+                    print(delta, end='', flush=True)
+                    response_text += delta
+                    time.sleep(0.5)
+            if chunk.usage:
+                self.total_tokens = self.total_tokens + chunk.usage.total_tokens
+                self.input_tokens = self.input_tokens + chunk.usage.prompt_tokens
+                self.output_tokens = self.output_tokens + chunk.usage.completion_tokens
+        print()
         self.messages.append({'role':'assistant', 'content': response_text})
-        self.total_tokens = self.total_tokens + response.usage.total_tokens
-        self.input_tokens = self.input_tokens + response.usage.prompt_tokens
-        self.output_tokens = self.output_tokens + response.usage.completion_tokens
-        return response.choices[0].message.content
+        return response_text
+        #return response.choices[0].message.content
 
     def chat(self):
         encoding = tiktoken.get_encoding('cl100k_base')
@@ -41,17 +58,14 @@ class ChatBot:
                 break
 
             token_count = len(encoding.encode(user_input))
-            if token_count > 10 :
+            if token_count > 100 :
                 print('Your prompt exceeded the limit of 10 tokens')
                 continue
 
-            elif self.total_tokens > 300 :
+            elif self.total_tokens > 3000 :
                 print('Your prompt exceeded the limit of total tokens')
-                break
 
-            bot_answer = self.bot(user_input)
-            print(bot_answer)
-
+            self.bot(user_input)
     def report(self):
         for message in self.messages:
             print(message)
