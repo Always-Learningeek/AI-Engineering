@@ -18,6 +18,15 @@ class ChatBot:
         self.input_tokens=0
         self.output_tokens=0
 
+    def trim_messages(self, max_number=4):
+        if len(self.messages) < max_number:
+            return
+        system_messages = [m for m in self.messages if m['role'] == 'system']
+        other_messages = [m for m in self.messages if m['role'] != 'system']
+
+        trimed_messages = other_messages[-max_number:]
+        self.messages = [*system_messages, *trimed_messages]
+
     def bot(self, message):
         self.messages.append({'role':'user', 'content': message})
         response = self.llm.chat.completions.create(
@@ -27,11 +36,6 @@ class ChatBot:
             max_tokens=100,
             stream=True,
         )
-        #response_text = response.choices[0].message.content
-        #self.messages.append({'role':'assistant', 'content': response_text})
-        #self.total_tokens = self.total_tokens + response.usage.total_tokens
-        #self.input_tokens = self.input_tokens + response.usage.prompt_tokens
-        #self.output_tokens = self.output_tokens + response.usage.completion_tokens
         response_text = ''
         for chunk in response:
             if chunk.choices:
@@ -46,8 +50,8 @@ class ChatBot:
                 self.output_tokens = self.output_tokens + chunk.usage.completion_tokens
         print()
         self.messages.append({'role':'assistant', 'content': response_text})
+        self.trim_messages()
         return response_text
-        #return response.choices[0].message.content
 
     def chat(self):
         encoding = tiktoken.get_encoding('cl100k_base')
